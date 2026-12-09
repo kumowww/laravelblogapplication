@@ -128,6 +128,8 @@ DB_USERNAME=your-username
 DB_PASSWORD=your-password
 ```
 
+The Vercel entry point runs pending Laravel migrations on the first request handled by each new production function instance. Make sure the configured database user can create and alter tables. PostgreSQL and MySQL migration locks prevent concurrent function instances from applying the same migrations at the same time.
+
 ## Creator
 
 Created by [kumowww](https://github.com/kumowww)
