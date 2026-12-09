@@ -16,7 +16,7 @@ Visit the live project: [https://laravelblogapplication.vercel.app/](https://lar
 * Blog post model, database migration, and post routes
 * Vercel serverless deployment configuration
 
-The post routes and database model are present, but the post controller currently implements only the index and create actions. Full post creation, editing, and deletion are not yet available.
+Visitors can browse recent posts, and signed-in authors can publish new posts. Account registration is available in English, German, and Russian. Editing and deleting posts are not currently available.
 
 ## Requirements
 
@@ -97,6 +97,14 @@ Run the test suite with:
 ```bash
 php artisan test
 ```
+
+Browser tests use Playwright. After installing dependencies, building assets, and applying migrations, run them with:
+
+```bash
+npm run test:e2e
+```
+
+The Playwright suite starts the Laravel development server automatically. GitHub Actions runs both the Laravel and Playwright suites on pushes and pull requests.
 
 ## Deployment on Vercel
 

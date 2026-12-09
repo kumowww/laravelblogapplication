@@ -18,12 +18,10 @@ Route::prefix('{locale}')->where(['locale' => 'en|ru|de'])->group(function () {
         return redirect()->route('home');
     })->name('dashboard');
 
-    Route::middleware('auth')->group(function () {
-        Route::post('/diagnostics', [IndexController::class, 'execute'])->name('system.diagnostics');
-        Route::post('/system/clear', [IndexController::class, 'clear'])->name('system.clear');
-    });
-
-    Route::resource('posts', PostController::class);
+    Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
+    Route::get('/posts/create', [PostController::class, 'create'])->middleware('auth')->name('posts.create');
+    Route::post('/posts', [PostController::class, 'store'])->middleware('auth')->name('posts.store');
+    Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');
     Route::get('/products', [ProductController::class, 'index'])->name('products.index');
     
     Route::get('/register', [RegisterController::class, 'create'])->name('register');
