@@ -17,7 +17,12 @@ $app = require_once __DIR__.'/../bootstrap/app.php';
 
 $app->useStoragePath('/tmp/storage');
 
-if ($app->environment('production') && getenv('VERCEL') === '1') {
+$request = null;
+
+if (getenv('VERCEL') === '1' && getenv('VERCEL_ENV') === 'production') {
+    $request = Request::capture();
+    $app->instance('request', $request);
+    $app->make(Kernel::class)->bootstrap();
     $migrationMarker = $app->storagePath('framework/cache/data/database-migrated');
     $migrationLock = fopen($migrationMarker.'.lock', 'c');
 
@@ -80,7 +85,7 @@ if ($app->environment('production') && getenv('VERCEL') === '1') {
 $kernel = $app->make(Kernel::class);
 
 $response = $kernel->handle(
-    $request = Request::capture()
+    $request ?? Request::capture()
 )->send();
 
 $kernel->terminate($request, $response);
