@@ -1,18 +1,14 @@
 @extends('layouts.app')
 
+@section('title', $post->title)
+
 @section('content')
-    <div class="post-card">
-        <h2>{{ $post->title }}</h2>
-        <p>{{ $post->content }}</p>
-        
-        <div class="actions">
-            <a href="{{ route('posts.index') }}">Back to List</a>
-            
-            <form action="{{ route('posts.destroy', $post->id) }}" method="POST">
-                @csrf
-                @method('DELETE')
-                <button type="submit">Delete</button>
-            </form>
+    <article class="post-card">
+        <p class="post-meta">{{ $post->user->name }} · {{ $post->created_at->format('M j, Y') }}</p>
+        <h1>{{ $post->title }}</h1>
+        <p style="white-space: pre-wrap; line-height: 1.8;">{{ $post->content }}</p>
+        <div style="margin-top: 24px;">
+            <a href="{{ route('posts.index', ['locale' => $locale]) }}" class="text-link">@lang('messages.back_to_posts')</a>
         </div>
-    </div>
+    </article>
 @endsection

