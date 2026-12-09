@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use App\Support\Database\MigrationSchema;
 
 return new class extends Migration
 {
@@ -11,11 +12,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (! Schema::hasTable('users')) {
+        if (! MigrationSchema::hasTable('users')) {
             Schema::create('users', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
-                $table->string('email');
+                $table->string('email')->unique();
                 $table->timestamp('email_verified_at')->nullable();
                 $table->string('password');
                 $table->rememberToken();
@@ -23,13 +24,7 @@ return new class extends Migration
             });
         }
 
-        if (! Schema::hasIndex('users', ['email'], 'unique')) {
-            Schema::table('users', function (Blueprint $table) {
-                $table->unique('email');
-            });
-        }
-
-        if (! Schema::hasTable('password_reset_tokens')) {
+        if (! MigrationSchema::hasTable('password_reset_tokens')) {
             Schema::create('password_reset_tokens', function (Blueprint $table) {
                 $table->string('email')->primary();
                 $table->string('token');
@@ -37,7 +32,7 @@ return new class extends Migration
             });
         }
 
-        if (! Schema::hasTable('sessions')) {
+        if (! MigrationSchema::hasTable('sessions')) {
             Schema::create('sessions', function (Blueprint $table) {
                 $table->string('id')->primary();
                 $table->foreignId('user_id')->nullable()->index();

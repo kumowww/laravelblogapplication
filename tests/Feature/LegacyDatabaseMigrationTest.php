@@ -13,7 +13,7 @@ class LegacyDatabaseMigrationTest extends TestCase
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('email')->unique();
+            $table->string('email');
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
@@ -26,5 +26,6 @@ class LegacyDatabaseMigrationTest extends TestCase
         $this->assertTrue(Schema::hasTable('posts'));
         $this->assertTrue(Schema::hasTable('password_reset_tokens'));
         $this->assertTrue(Schema::hasTable('sessions'));
+        $this->assertFalse(Schema::hasIndex('users', ['email'], 'unique'));
     }
 }
