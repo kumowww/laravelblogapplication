@@ -17,6 +17,66 @@ $app = require_once __DIR__.'/../bootstrap/app.php';
 
 $app->useStoragePath('/tmp/storage');
 
+if ($app->environment('production') && getenv('VERCEL') === '1') {
+    $migrationMarker = $app->storagePath('framework/cache/data/database-migrated');
+    $migrationLock = fopen($migrationMarker.'.lock', 'c');
+
+    if ($migrationLock === false || ! flock($migrationLock, LOCK_EX)) {
+        throw new RuntimeException('Unable to acquire the serverless database migration lock.');
+    }
+
+    try {
+        if (! is_file($migrationMarker)) {
+            $connection = $app->make('db')->connection();
+            $driver = $connection->getDriverName();
+            $databaseLockAcquired = false;
+
+            if ($driver === 'pgsql') {
+                $connection->select('SELECT pg_advisory_lock(CAST(? AS bigint))', [493827162]);
+                $databaseLockAcquired = true;
+            } elseif ($driver === 'mysql') {
+                $databaseLock = $connection->selectOne(
+                    'SELECT GET_LOCK(?, 60) AS acquired',
+                    ['laravel_blog_migrations']
+                );
+
+                if ((int) $databaseLock->acquired !== 1) {
+                    throw new RuntimeException('Unable to acquire the database migration lock.');
+                }
+
+                $databaseLockAcquired = true;
+            }
+
+            try {
+                $consoleKernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
+                $exitCode = $consoleKernel->call('migrate', ['--force' => true]);
+
+                if ($exitCode !== 0) {
+                    throw new RuntimeException(
+                        'Database migrations failed: '.$consoleKernel->output()
+                    );
+                }
+
+                if (file_put_contents($migrationMarker, 'migrated') === false) {
+                    throw new RuntimeException('Unable to record completed database migrations.');
+                }
+            } finally {
+                if ($databaseLockAcquired && $driver === 'pgsql') {
+                    $connection->select('SELECT pg_advisory_unlock(CAST(? AS bigint))', [493827162]);
+                } elseif ($databaseLockAcquired && $driver === 'mysql') {
+                    $connection->selectOne(
+                        'SELECT RELEASE_LOCK(?)',
+                        ['laravel_blog_migrations']
+                    );
+                }
+            }
+        }
+    } finally {
+        flock($migrationLock, LOCK_UN);
+        fclose($migrationLock);
+    }
+}
+
 $kernel = $app->make(Kernel::class);
 
 $response = $kernel->handle(
