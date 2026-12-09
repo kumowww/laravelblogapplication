@@ -36,31 +36,33 @@ if (getenv('VERCEL') === '1' && getenv('VERCEL_ENV') === 'production') {
             $driver = $connection->getDriverName();
             $lockConnection = $connection;
             $databaseLockAcquired = false;
-
-            if ($driver === 'pgsql') {
-                if (! config('database.connections.pgsql_migration_lock.url')) {
-                    throw new RuntimeException(
-                        'DATABASE_URL_UNPOOLED or POSTGRES_URL_NON_POOLING is required for PostgreSQL migration locking.'
-                    );
-                }
-
-                $lockConnection = $app->make('db')->connection('pgsql_migration_lock');
-                $lockConnection->select('SELECT pg_advisory_lock(CAST(? AS bigint))', [493827162]);
-                $databaseLockAcquired = true;
-            } elseif ($driver === 'mysql') {
-                $databaseLock = $connection->selectOne(
-                    'SELECT GET_LOCK(?, 60) AS acquired',
-                    ['laravel_blog_migrations']
-                );
-
-                if ((int) $databaseLock->acquired !== 1) {
-                    throw new RuntimeException('Unable to acquire the database migration lock.');
-                }
-
-                $databaseLockAcquired = true;
-            }
+            $defaultConnection = config('database.default');
 
             try {
+                if ($driver === 'pgsql') {
+                    if (! config('database.connections.pgsql_migration_lock.url')) {
+                        throw new RuntimeException(
+                            'DATABASE_URL_UNPOOLED or POSTGRES_URL_NON_POOLING is required for PostgreSQL migrations.'
+                        );
+                    }
+
+                    config(['database.default' => 'pgsql_migration_lock']);
+                    $lockConnection = $app->make('db')->connection('pgsql_migration_lock');
+                    $lockConnection->select('SELECT pg_advisory_lock(CAST(? AS bigint))', [493827162]);
+                    $databaseLockAcquired = true;
+                } elseif ($driver === 'mysql') {
+                    $databaseLock = $connection->selectOne(
+                        'SELECT GET_LOCK(?, 60) AS acquired',
+                        ['laravel_blog_migrations']
+                    );
+
+                    if ((int) $databaseLock->acquired !== 1) {
+                        throw new RuntimeException('Unable to acquire the database migration lock.');
+                    }
+
+                    $databaseLockAcquired = true;
+                }
+
                 $consoleKernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
                 $exitCode = $consoleKernel->call('migrate', ['--force' => true]);
 
@@ -74,13 +76,19 @@ if (getenv('VERCEL') === '1' && getenv('VERCEL_ENV') === 'production') {
                     throw new RuntimeException('Unable to record completed database migrations.');
                 }
             } finally {
-                if ($databaseLockAcquired && $driver === 'pgsql') {
-                    $lockConnection->select('SELECT pg_advisory_unlock(CAST(? AS bigint))', [493827162]);
-                } elseif ($databaseLockAcquired && $driver === 'mysql') {
-                    $connection->selectOne(
-                        'SELECT RELEASE_LOCK(?)',
-                        ['laravel_blog_migrations']
-                    );
+                try {
+                    if ($databaseLockAcquired && $driver === 'pgsql') {
+                        $lockConnection->select('SELECT pg_advisory_unlock(CAST(? AS bigint))', [493827162]);
+                    } elseif ($databaseLockAcquired && $driver === 'mysql') {
+                        $connection->selectOne(
+                            'SELECT RELEASE_LOCK(?)',
+                            ['laravel_blog_migrations']
+                        );
+                    }
+                } finally {
+                    if ($driver === 'pgsql') {
+                        config(['database.default' => $defaultConnection]);
+                    }
                 }
             }
         }
