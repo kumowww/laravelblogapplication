@@ -34,10 +34,18 @@ if (getenv('VERCEL') === '1' && getenv('VERCEL_ENV') === 'production') {
         if (! is_file($migrationMarker)) {
             $connection = $app->make('db')->connection();
             $driver = $connection->getDriverName();
+            $lockConnection = $connection;
             $databaseLockAcquired = false;
 
             if ($driver === 'pgsql') {
-                $connection->select('SELECT pg_advisory_lock(CAST(? AS bigint))', [493827162]);
+                if (! config('database.connections.pgsql_migration_lock.url')) {
+                    throw new RuntimeException(
+                        'DATABASE_URL_UNPOOLED or POSTGRES_URL_NON_POOLING is required for PostgreSQL migration locking.'
+                    );
+                }
+
+                $lockConnection = $app->make('db')->connection('pgsql_migration_lock');
+                $lockConnection->select('SELECT pg_advisory_lock(CAST(? AS bigint))', [493827162]);
                 $databaseLockAcquired = true;
             } elseif ($driver === 'mysql') {
                 $databaseLock = $connection->selectOne(
@@ -67,7 +75,7 @@ if (getenv('VERCEL') === '1' && getenv('VERCEL_ENV') === 'production') {
                 }
             } finally {
                 if ($databaseLockAcquired && $driver === 'pgsql') {
-                    $connection->select('SELECT pg_advisory_unlock(CAST(? AS bigint))', [493827162]);
+                    $lockConnection->select('SELECT pg_advisory_unlock(CAST(? AS bigint))', [493827162]);
                 } elseif ($databaseLockAcquired && $driver === 'mysql') {
                     $connection->selectOne(
                         'SELECT RELEASE_LOCK(?)',
