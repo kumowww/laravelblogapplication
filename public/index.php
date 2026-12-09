@@ -35,24 +35,29 @@ if (getenv('VERCEL') === '1' && getenv('VERCEL_ENV') === 'production') {
             $connection = $app->make('db')->connection();
             $driver = $connection->getDriverName();
             $databaseLockAcquired = false;
-
-            if ($driver === 'pgsql') {
-                $connection->select('SELECT pg_advisory_lock(CAST(? AS bigint))', [493827162]);
-                $databaseLockAcquired = true;
-            } elseif ($driver === 'mysql') {
-                $databaseLock = $connection->selectOne(
-                    'SELECT GET_LOCK(?, 60) AS acquired',
-                    ['laravel_blog_migrations']
-                );
-
-                if ((int) $databaseLock->acquired !== 1) {
-                    throw new RuntimeException('Unable to acquire the database migration lock.');
-                }
-
-                $databaseLockAcquired = true;
-            }
+            $postgresTransactionStarted = false;
 
             try {
+                if ($driver === 'pgsql') {
+                    $connection->beginTransaction();
+                    $postgresTransactionStarted = true;
+                    $connection->select(
+                        'SELECT pg_advisory_xact_lock(CAST(? AS bigint))',
+                        [493827162]
+                    );
+                } elseif ($driver === 'mysql') {
+                    $databaseLock = $connection->selectOne(
+                        'SELECT GET_LOCK(?, 60) AS acquired',
+                        ['laravel_blog_migrations']
+                    );
+
+                    if ((int) $databaseLock->acquired !== 1) {
+                        throw new RuntimeException('Unable to acquire the database migration lock.');
+                    }
+
+                    $databaseLockAcquired = true;
+                }
+
                 $consoleKernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
                 $exitCode = $consoleKernel->call('migrate', ['--force' => true]);
 
@@ -62,13 +67,22 @@ if (getenv('VERCEL') === '1' && getenv('VERCEL_ENV') === 'production') {
                     );
                 }
 
+                if ($postgresTransactionStarted) {
+                    $connection->commit();
+                    $postgresTransactionStarted = false;
+                }
+
                 if (file_put_contents($migrationMarker, 'migrated') === false) {
                     throw new RuntimeException('Unable to record completed database migrations.');
                 }
             } finally {
-                if ($databaseLockAcquired && $driver === 'pgsql') {
-                    $connection->select('SELECT pg_advisory_unlock(CAST(? AS bigint))', [493827162]);
-                } elseif ($databaseLockAcquired && $driver === 'mysql') {
+                if ($postgresTransactionStarted) {
+                    while ($connection->transactionLevel() > 0) {
+                        $connection->rollBack();
+                    }
+                }
+
+                if ($databaseLockAcquired && $driver === 'mysql') {
                     $connection->selectOne(
                         'SELECT RELEASE_LOCK(?)',
                         ['laravel_blog_migrations']
